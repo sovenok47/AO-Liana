@@ -1,4 +1,4 @@
-AO Liana 2.8.2 for Windows x64
+AO Liana 2.8.3 for Windows x64
 ================================
 
 ENGLISH
@@ -10,9 +10,8 @@ Node.js is bundled, nothing else needs to be installed.
 The app opens in windowed mode; you can maximize the window manually.
 Contact: Discord server — https://discord.gg/J4mpNpfyCP (or open it from the sidebar card).
 
-What's new in 2.8.2:
-- At startup AO Liana checks whether Discord is running. If it is not, a reminder window invites you to the AO Liana Discord server and stays on top of Albion Online and other apps. You can close it — it returns every 30 minutes and hides automatically if Discord starts.
-- The "Я уже вошёл" button verifies through Discord sign-in in your browser that your account is actually in the AO Liana server. After confirmation the window never appears again.
+What's new in 2.8.3:
+- The "Rich kill" reaction now triggers only when the victim has 6.3+ gear and the fame is at least 1.5x the average. "Expensive loss" uses the same 6.3+ gear threshold; otherwise the standard reactions remain.
 
 Microsoft Edge WebView2 Runtime is required. It is usually preinstalled on
 Windows 10/11. If it is missing, download the Evergreen Runtime from Microsoft:
@@ -23,7 +22,7 @@ AvalonAtlas is a legacy folder name from earlier builds (previously Avalon
 Atlas), kept so settings and history survive updates. Local data never leaves
 your PC. Data and language are stored separately from your regular browser.
 Interface languages: Русский, English, Deutsch, Español.
-In Settings you can choose language, server region, window theme (dark/light),
+In Settings you can choose language, server region, window theme (dark/orange/light),
 window resolution and autostart with Albion Online (tray icon).
 Settings also checks GitHub Releases for updates: a new version can be
 downloaded and installed right from the app, after which AO Liana restarts.
@@ -151,7 +150,7 @@ the current invite link to the clipboard.
 
 РУССКИЙ
 
-AO Liana 2.8.2 для Windows x64
+AO Liana 2.8.3 для Windows x64
 
 Распакуйте архив целиком и дважды нажмите AO Liana.exe.
 Храните всю папку AO Liana целиком.
@@ -160,9 +159,8 @@ Node.js уже входит в комплект.
 Программа открывается в оконном режиме; окно можно развернуть вручную.
 Связь: Discord-сервер — https://discord.gg/J4mpNpfyCP (или откройте его из карточки в боковой панели).
 
-Что нового в 2.8.2:
-- При запуске AO Liana проверяет, запущен ли Discord. Если нет — поверх Albion Online и других приложений появляется окно с приглашением на Discord-сервер AO Liana. Его можно закрыть — напоминание вернётся через 30 минут, а если запустить Discord, окно скроется само.
-- Кнопка «Я уже вошёл» проверяет через вход в Discord в браузере, что аккаунт действительно состоит в сервере AO Liana. После подтверждения окно больше не появляется.
+Что нового в 2.8.3:
+- Реакция «Богатый фраг» теперь срабатывает только если у жертвы экипировка от 6.3+ и слава выше среднего в 1.5 раза. «Дорогая потеря» использует тот же порог экипировки 6.3+; в остальных случаях остаются обычные реакции.
 
 Требуется Microsoft Edge WebView2 Runtime. Обычно он установлен в Windows 10/11.
 Если он отсутствует, загрузите Evergreen Runtime с сайта Microsoft
@@ -173,7 +171,7 @@ AvalonAtlas — legacy-название папки от ранних верси�
 называлось Avalon Atlas), сохранённое для обратной совместимости. Локальные
 данные никуда не отправляются. Данные и язык хранятся отдельно от обычного браузера.
 Языки интерфейса: Русский, English, Deutsch, Español.
-В настройках можно выбрать язык, регион сервера, тему окна (тёмная/светлая),
+В настройках можно выбрать язык, регион сервера, тему окна (тёмная/тёмно-оранжевая/светлая),
 разрешение окна и автозапуск с Albion Online (значок в трее).
 Там же есть раздел «Обновления»: новая версия с GitHub скачивается и
 устанавливается прямо в программе, после чего AO Liana перезапускается.

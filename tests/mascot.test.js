@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MASCOT_EMOTIONS, mascotAsset, mascotImg, moodHtml, welcomeMascotBody, npcapReminderBody, updateReminderBody, discordGateBody,
-  eventFameAverages, killReaction, killPillHtml, statsReaction,
+  eventFameAverages, gearTierScore, hasExpensiveGear, EXPENSIVE_GEAR_MIN_SCORE, killReaction, killPillHtml, statsReaction,
   statsMascotHtml, craftReaction, craftMascotHtml
 } from '../src/mascot.js';
 
@@ -171,23 +171,49 @@ test('event fame averages ignore empty entries', () => {
   assert.deepEqual(eventFameAverages([]), { kill: 0, death: 0 });
 });
 
-test('kill reactions follow fame thresholds', () => {
-  assert.equal(killReaction('kill', 150, 100).emotion, 'party');
-  assert.equal(killReaction('kill', 150, 100).label, 'Богатый фраг!');
-  assert.equal(killReaction('kill', 80, 100).emotion, 'happy');
-  assert.equal(killReaction('kill', 50, 100).emotion, 'happy');
-  assert.equal(killReaction('kill', 49, 100).emotion, 'sad');
-  assert.equal(killReaction('kill', 49, 100).label, 'Слабый килл');
-  assert.equal(killReaction('kill', 10, 0).emotion, 'happy');
-  assert.equal(killReaction('death', 150, 100).emotion, 'angry');
-  assert.equal(killReaction('death', 150, 100).label, 'Дорогая потеря');
-  assert.equal(killReaction('death', 149, 100).emotion, 'sad');
-  assert.equal(killReaction('death', 149, 100).label, 'Не повезло');
-  assert.equal(killReaction('death', 10, 0).emotion, 'sad');
-  const en = killReaction('kill', 150, 100, 'en');
+test('gear tier scoring treats 6.3 and above as expensive', () => {
+  assert.equal(EXPENSIVE_GEAR_MIN_SCORE, 63);
+  assert.equal(gearTierScore('T6_MAIN_SWORD@3'), 63);
+  assert.equal(gearTierScore('T6_MAIN_SWORD@2'), 62);
+  assert.equal(gearTierScore('T7_MAIN_SWORD'), 70);
+  assert.equal(gearTierScore('T8_MAIN_SWORD@4'), 84);
+  assert.equal(gearTierScore('T4_PLANKS_LEVEL1'), 41);
+  assert.equal(gearTierScore(''), 0);
+  assert.equal(gearTierScore(null), 0);
+  assert.equal(hasExpensiveGear(null), false);
+  assert.equal(hasExpensiveGear({}), false);
+  assert.equal(hasExpensiveGear({ Equipment: { MainHand: { Type: 'T6_MAIN_SWORD@3' } } }), true);
+  assert.equal(hasExpensiveGear({ Equipment: { MainHand: { Type: 'T6_MAIN_SWORD@2' } } }), false);
+  assert.equal(hasExpensiveGear({ Equipment: { Armor: { Type: 'T7_ARMOR' } } }), true);
+  assert.equal(hasExpensiveGear({ Equipment: { MainHand: { Type: 'T4_MAIN_SWORD@3' }, Bag: { Type: 'T8_BAG' }, Cape: { Type: 'T8_CAPE@4' } } }), false);
+  assert.equal(hasExpensiveGear({ Equipment: [{ Type: 'T8_MAIN_SWORD@3' }] }), true);
+});
+
+test('kill reactions require fame ratio and expensive victim gear', () => {
+  const rich = { Equipment: { MainHand: { Type: 'T6_MAIN_SWORD@3' }, Armor: { Type: 'T5_ARMOR' } } };
+  const low = { Equipment: { MainHand: { Type: 'T6_MAIN_SWORD@2' } } };
+  assert.equal(killReaction('kill', 150, 100, 'ru', rich).emotion, 'party');
+  assert.equal(killReaction('kill', 150, 100, 'ru', rich).label, 'Богатый фраг!');
+  assert.equal(killReaction('kill', 150, 100, 'ru', low).emotion, 'happy');
+  assert.equal(killReaction('kill', 150, 100, 'ru', low).label, 'Хороший килл!');
+  assert.equal(killReaction('kill', 150, 100).emotion, 'happy');
+  assert.equal(killReaction('kill', 80, 100, 'ru', rich).emotion, 'happy');
+  assert.equal(killReaction('kill', 50, 100, 'ru', rich).emotion, 'happy');
+  assert.equal(killReaction('kill', 49, 100, 'ru', rich).emotion, 'sad');
+  assert.equal(killReaction('kill', 49, 100, 'ru', rich).label, 'Слабый килл');
+  assert.equal(killReaction('kill', 10, 0, 'ru', rich).emotion, 'happy');
+  assert.equal(killReaction('death', 150, 100, 'ru', rich).emotion, 'angry');
+  assert.equal(killReaction('death', 150, 100, 'ru', rich).label, 'Дорогая потеря');
+  assert.equal(killReaction('death', 150, 100, 'ru', low).emotion, 'sad');
+  assert.equal(killReaction('death', 150, 100, 'ru', low).label, 'Не повезло');
+  assert.equal(killReaction('death', 150, 100).emotion, 'sad');
+  assert.equal(killReaction('death', 149, 100, 'ru', rich).emotion, 'sad');
+  assert.equal(killReaction('death', 149, 100, 'ru', rich).label, 'Не повезло');
+  assert.equal(killReaction('death', 10, 0, 'ru', rich).emotion, 'sad');
+  const en = killReaction('kill', 150, 100, 'en', rich);
   assert.equal(en.label, 'Big kill!');
-  assert.equal(killReaction('kill', 150, 100, 'de').label, 'Lohnender Kill!');
-  assert.equal(killReaction('kill', 150, 100, 'es').label, '¡Gran baja!');
+  assert.equal(killReaction('kill', 150, 100, 'de', rich).label, 'Lohnender Kill!');
+  assert.equal(killReaction('kill', 150, 100, 'es', rich).label, '¡Gran baja!');
   const pill = killPillHtml(en);
   assert.match(pill, /class="event-mascot event-mascot-party"/);
   assert.match(pill, /title="Big kill!"/);

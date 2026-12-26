@@ -1,4 +1,2 @@
-- При запуске AO Liana проверяет, запущен ли Discord. Если нет — поверх Albion Online и других приложений появляется окно с приглашением на Discord-сервер AO Liana. Его можно закрыть — напоминание вернётся через 30 минут, а если запустить Discord, окно скроется само.
-- Кнопка «Я уже вошёл» проверяет через вход в Discord в браузере, что аккаунт действительно состоит в сервере AO Liana. После подтверждения окно больше не появляется.
-- At startup AO Liana checks whether Discord is running. If it is not, a reminder window invites you to the AO Liana Discord server and stays on top of Albion Online and other apps. You can close it — it returns every 30 minutes and hides automatically if Discord starts.
-- The "Я уже вошёл" button verifies through Discord sign-in in your browser that your account is actually in the AO Liana server. After confirmation the window never appears again.
+- «Богатый фраг» теперь срабатывает только за жертву в экипировке от 6.3+ и со славой выше среднего в 1.5 раза; «Дорогая потеря» — по тому же порогу экипировки. В остальных случаях остаются обычные реакции.
+- "Rich kill" now triggers only for a victim in 6.3+ gear with fame at least 1.5x the average; "Expensive loss" follows the same gear threshold. Otherwise standard reactions remain.

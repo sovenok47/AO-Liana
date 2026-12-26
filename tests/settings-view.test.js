@@ -12,7 +12,7 @@ test('resolution mapping matches presets', () => {
   assert.equal(resolutionId('1366', '768'), '1366x768');
   assert.equal(resolutionId(999, 999), 'auto');
   assert.equal(DEFAULT_THEME, 'dark');
-  assert.deepEqual(THEMES.map(item => item.id), ['dark', 'light']);
+  assert.deepEqual(THEMES.map(item => item.id), ['dark', 'orange', 'light']);
   for (const preset of WINDOW_RESOLUTIONS) {
     assert.equal(resolutionId(preset.width, preset.height), preset.id);
   }
@@ -41,6 +41,9 @@ test('settings view renders loading, error and full controls in both languages',
   assert.match(html, /data-setting-autostart checked/);
   assert.match(html, /type="radio" name="window-theme" value="light" data-setting-theme checked/);
   assert.match(html, /type="radio" name="window-theme" value="dark" data-setting-theme>/);
+  assert.match(html, /type="radio" name="window-theme" value="orange" data-setting-theme>/);
+  assert.match(html, /Тёмно-оранжевая/);
+  assert.match(html, /theme-preview-orange/);
   assert.match(html, /id="capture-adapter-panel"/);
   assert.match(html, /id="capture-adapter"/);
   assert.doesNotMatch(html, /value="ocean"/);
@@ -52,6 +55,8 @@ test('settings view renders loading, error and full controls in both languages',
     language: 'en', region: 'east', theme: 'light'
   });
   assert.match(english, /Window theme/);
+  assert.match(english, /Dark orange/);
+  assert.match(settingsBody({ version: 1, autostart: false, width: 0, height: 0 }, { language: 'en', theme: 'orange' }), /value="orange" data-setting-theme checked/);
   assert.match(english, /Start with Albion Online/);
   assert.match(english, /Auto \(fit screen\)/);
   assert.match(english, /<option value="east" selected>/);
@@ -61,12 +66,14 @@ test('settings view renders loading, error and full controls in both languages',
   const german = settingsBody({ version: 1, autostart: false, width: 0, height: 0 }, { language: 'de', region: 'eu', theme: 'dark' });
   assert.match(german, /Einstellungen/);
   assert.match(german, /Fensterthema/);
+  assert.match(german, /Dunkelorange/);
   assert.match(german, /Mit Albion Online starten/);
   assert.match(german, /<option value="de" selected>/);
 
   const spanish = settingsBody({ version: 1, autostart: false, width: 0, height: 0 }, { language: 'es', region: 'eu', theme: 'dark' });
   assert.match(spanish, /Ajustes/);
   assert.match(spanish, /Tema de la ventana/);
+  assert.match(spanish, /Naranja oscuro/);
   assert.match(spanish, /Iniciar con Albion Online/);
   assert.match(spanish, /<option value="es" selected>/);
   assert.doesNotMatch(spanish, /Автозапуск/);

@@ -168,13 +168,37 @@ export function eventFameAverages(entries = []) {
   };
 }
 
-export function killReaction(kind, fame, averageFame = 0, language = 'ru') {
+export const EXPENSIVE_GEAR_MIN_SCORE = 63;
+const RICH_GEAR_IGNORED_SLOTS = new Set(['Bag', 'Cape', 'Mount', 'Potion', 'Food']);
+
+export function gearTierScore(type) {
+  const id = String(type || '').toUpperCase();
+  const tierMatch = id.match(/^T(\d+)/);
+  if (!tierMatch) return 0;
+  const enchantMatch = id.match(/(?:@|_LEVEL)([0-4])$/);
+  const enchant = enchantMatch ? Number(enchantMatch[1]) : 0;
+  return Number(tierMatch[1]) * 10 + enchant;
+}
+
+export function hasExpensiveGear(player, minScore = EXPENSIVE_GEAR_MIN_SCORE) {
+  const equipment = player && typeof player === 'object' ? player.Equipment : null;
+  if (!equipment || typeof equipment !== 'object') return false;
+  const entries = Array.isArray(equipment) ? equipment.map(item => ['', item]) : Object.entries(equipment);
+  for (const [slot, item] of entries) {
+    if (!Array.isArray(equipment) && RICH_GEAR_IGNORED_SLOTS.has(slot)) continue;
+    if (gearTierScore(item && item.Type) >= minScore) return true;
+  }
+  return false;
+}
+
+export function killReaction(kind, fame, averageFame = 0, language = 'ru', victim = null) {
   const value = Number(fame) || 0;
   const average = Number(averageFame) || 0;
   const ratio = average > 0 ? value / average : 1;
+  const richGear = hasExpensiveGear(victim);
   let key;
-  if (kind === 'death') key = ratio >= 1.5 ? 'deathHeavy' : 'deathNormal';
-  else if (ratio >= 1.5) key = 'killBig';
+  if (kind === 'death') key = ratio >= 1.5 && richGear ? 'deathHeavy' : 'deathNormal';
+  else if (ratio >= 1.5 && richGear) key = 'killBig';
   else if (average > 0 && ratio < 0.5) key = 'killWeak';
   else key = 'killGood';
   return reactionFor(key, language);

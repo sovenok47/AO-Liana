@@ -3265,20 +3265,6 @@ internal sealed class DiscordGateWindow : Form
         string text = null;
         try { text = e.TryGetWebMessageAsString(); } catch { }
         if (text == "hide") HideGate();
-        else if (text != null && text.StartsWith("open:", StringComparison.Ordinal))
-        {
-            string uri = text.Substring(5);
-            if (IsDiscordAuthorizeUri(uri) && openExternal != null) openExternal(uri);
-        }
-    }
-
-    private static bool IsDiscordAuthorizeUri(string uri)
-    {
-        Uri parsed;
-        if (!Uri.TryCreate(uri, UriKind.Absolute, out parsed)) return false;
-        if (!string.Equals(parsed.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) return false;
-        if (!string.Equals(parsed.Host, "discord.com", StringComparison.OrdinalIgnoreCase)) return false;
-        return string.Equals(parsed.AbsolutePath, "/oauth2/authorize", StringComparison.OrdinalIgnoreCase);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)

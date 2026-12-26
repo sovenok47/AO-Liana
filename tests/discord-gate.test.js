@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import http from 'node:http';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -182,28 +180,9 @@ test('confirmation persists forever and ignores later checks and dismissals', as
   }
 });
 
-test('gate API verifies Discord membership via OAuth and persists confirmation', async () => {
+test('gate API confirms locally and persists confirmation', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'ao-liana-discord-gate-api-'));
   const configPath = path.join(dir, 'discord-gate.json');
-  const redirectUri = 'http://127.0.0.1:4179/api/discord/gate/callback';
-  const oauthCalls = [];
-  const mockDiscord = http.createServer(async (req, res) => {
-    const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
-    const body = Buffer.concat(chunks).toString('utf8');
-    oauthCalls.push({ method: req.method, url: req.url, headers: req.headers, body });
-    const url = new URL(req.url, 'http://127.0.0.1');
-    const reply = (status, payload) => {
-      res.writeHead(status, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(payload));
-    };
-    if (url.pathname === '/oauth2/token') return reply(200, { access_token: 'mock-access-token', token_type: 'Bearer' });
-    if (url.pathname === '/users/@me/guilds') return reply(200, [{ id: '111' }, { id: '1468636499082744028' }]);
-    if (url.pathname === '/oauth2/token/revoke') return reply(200, {});
-    reply(404, { error: 'not_found' });
-  });
-  await new Promise(resolve => mockDiscord.listen(0, '127.0.0.1', resolve));
-  const mockBase = 'http://127.0.0.1:' + mockDiscord.address().port;
   const child = spawn(process.execPath, [path.join(root, 'src', 'server.js')], {
     env: {
       ...process.env,
@@ -212,9 +191,7 @@ test('gate API verifies Discord membership via OAuth and persists confirmation',
       AO_LIANA_CAPTURE_HOST: path.join(root, '__missing_capture_host__.exe'),
       AO_LIANA_DESKTOP: '1',
       AO_LIANA_DISCORD_PRESENCE: '0',
-      AO_LIANA_DISCORD_GATE: configPath,
-      AO_LIANA_DISCORD_OAUTH_API_BASE: mockBase,
-      AO_LIANA_DISCORD_REDIRECT_URI: redirectUri
+      AO_LIANA_DISCORD_GATE: configPath
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -259,7 +236,8 @@ test('gate API verifies Discord membership via OAuth and persists confirmation',
     assert.match(script.headers.get('content-type'), /text\/javascript/);
     const scriptText = await script.text();
     assert.match(scriptText, /discordGateBody/);
-    assert.match(scriptText, /verify\/start/);
+    assert.match(scriptText, /postGate\('confirm'\)/);
+    assert.doesNotMatch(scriptText, /verify\/start|oauth2|verify\/status/);
 
     const post = (url, body = {}) => fetch(address + url, {
       method: 'POST',
@@ -277,44 +255,18 @@ test('gate API verifies Discord membership via OAuth and persists confirmation',
     assert.ok(dismissed.nextAt <= Date.now() + DISCORD_GATE_INTERVAL_MS + 500);
     assert.ok(await waitFor(() => stdout.includes('AO-GATE:hide')));
 
-    assert.equal((await post('/api/discord/gate/confirm')).status, 404);
-
-    const startResponse = await post('/api/discord/gate/verify/start');
-    assert.equal(startResponse.status, 200);
-    const started = await startResponse.json();
-    assert.match(started.url, /^https:\/\/discord\.com\/oauth2\/authorize\?/);
-    const authUrl = new URL(started.url);
-    assert.equal(authUrl.searchParams.get('client_id'), '1586446473695068352');
-    assert.equal(authUrl.searchParams.get('scope'), 'guilds');
-    assert.equal(authUrl.searchParams.get('redirect_uri'), redirectUri);
-    assert.equal(authUrl.searchParams.get('code_challenge_method'), 'S256');
-    const state = authUrl.searchParams.get('state');
-    const challenge = authUrl.searchParams.get('code_challenge');
-    assert.ok(state && challenge);
-    assert.deepEqual(await (await fetch(address + '/api/discord/gate/verify/status')).json(), { status: 'pending', error: '' });
-
-    const callback = await fetch(address + '/api/discord/gate/callback?' + new URLSearchParams({ code: 'oauth-code', state }));
-    assert.equal(callback.status, 200);
-    assert.match(callback.headers.get('content-type'), /text\/html/);
-    assert.match(await callback.text(), /Вход в Discord подтверждён/);
-
-    assert.deepEqual(await (await fetch(address + '/api/discord/gate')).json(), { confirmed: true, visible: false, nextAt: 0 });
-    assert.deepEqual(await (await fetch(address + '/api/discord/gate/verify/status')).json(), { status: 'success', error: '' });
+    const confirmedResponse = await post('/api/discord/gate/confirm');
+    assert.equal(confirmedResponse.status, 200);
+    assert.deepEqual(await confirmedResponse.json(), { confirmed: true, visible: false, nextAt: 0 });
     assert.ok(await waitFor(() => (stdout.match(/AO-GATE:hide/g) || []).length >= 2));
+    assert.deepEqual(JSON.parse(readFileSync(configPath, 'utf8')), { version: 1, confirmed: true, confirmedAt: JSON.parse(readFileSync(configPath, 'utf8')).confirmedAt });
     assert.equal(JSON.parse(readFileSync(configPath, 'utf8')).confirmed, true);
 
-    const tokenCall = oauthCalls.find(call => call.url === '/oauth2/token');
-    assert.ok(tokenCall);
-    const tokenBody = new URLSearchParams(tokenCall.body);
-    assert.equal(tokenBody.get('code'), 'oauth-code');
-    assert.equal(tokenBody.get('redirect_uri'), redirectUri);
-    assert.equal(createHash('sha256').update(tokenBody.get('code_verifier')).digest('base64url'), challenge);
-    const guildCall = oauthCalls.find(call => call.url.startsWith('/users/@me/guilds'));
-    assert.equal(guildCall.headers.authorization, 'Bearer mock-access-token');
-    assert.ok(oauthCalls.some(call => call.url === '/oauth2/token/revoke'));
-
-    const confirmedStart = await post('/api/discord/gate/verify/start');
-    assert.deepEqual(await confirmedStart.json(), { confirmed: true });
+    assert.deepEqual(await (await fetch(address + '/api/discord/gate')).json(), { confirmed: true, visible: false, nextAt: 0 });
+    assert.deepEqual(await (await post('/api/discord/gate/confirm')).json(), { confirmed: true, visible: false, nextAt: 0 });
+    assert.equal((await post('/api/discord/gate/verify/start')).status, 404);
+    assert.equal((await fetch(address + '/api/discord/gate/verify/status')).status, 404);
+    assert.equal((await fetch(address + '/api/discord/gate/callback')).status, 404);
     assert.equal((await fetch(address + '/api/discord/gate', { method: 'PUT' })).status, 405);
   } finally {
     if (child.exitCode === null) {
@@ -323,8 +275,6 @@ test('gate API verifies Discord membership via OAuth and persists confirmation',
         child.kill();
       });
     }
-    mockDiscord.closeAllConnections?.();
-    await new Promise(resolve => mockDiscord.close(resolve));
     rmSync(dir, { recursive: true, force: true });
   }
 });
